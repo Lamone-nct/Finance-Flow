@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinanceFlow - A Personal Finance Manager</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> <!--the optional Chart.js-->
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="logo">FinanceFlow</div>
+        <nav>
+            <button id="nav-dashboard" class="active" onclick="switchView('dashboard')">Dashboard</button>
+            <button id="nav-transactions" onclick="switchView('transactions')">Transactions</button>
+        </nav>
+    </header>
+
+    <div class="container">
+        <!-- DashBoard Section -->
+        <main id="view-dashboard" class="view-section active">
+            <div class="summary-cards">
+                <div class="card">
+                    <h3>Current Balance</h3>
+                    <div id="dash-balance" class="amount">Ksh0.00</div>
+                </div>
+                <div class="card">
+                    <h3>Total Income</h3>
+                    <div id="dash-income" class="amount text-success">+ Ksh0.00</div>
+                </div>
+                <div class="card">
+                    <h3>Total Expenses</h3>
+                    <div id="dash-expense" class="amount text-danger">- Ksh0.00</div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <h2 style="margin-bottom: 0;border: none;">Recent Transactions</h2>
+                        <button class="btn btn-primary btn-sm" onclick="openFormModal()">+ Add Transaction</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Category</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <!-- Fixed ID spelling to match JS -->
+                            <tbody id="recent-transactions-tbody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h2>Expenses by Category</h2>
+                    <!-- Fixed ID spelling to match JS. Removed the text comment. -->
+                    <canvas id="expenseChart" width="400" height="300"></canvas>
+                </div>
+            </div>
+        </main>
+
+        <!-- TRANSACTIONS VIEW -->
+        <main id="view-transactions" class="view-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom:1rem;">
+                <h2>All Transactions</h2>
+                <button class="btn btn-primary" onclick="openFormModal()">+ Add Transaction</button>
+            </div>
+
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Type</label>
+                    <select id="filter-type" onchange="applyFilters()">
+                        <option value="All">All</option>
+                        <option value="Income">Income Only</option>
+                        <option value="Expense">Expense Only</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Category</label>
+                    <select id="filter-category" onchange="applyFilters()">
+                        <option value="All">All Categories</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>From Date</label>
+                    <input type="date" id="filter-date-from" onchange="applyFilters()">
+                </div>
+                <div class="filter-group">
+                    <label>To Date</label>
+                    <input type="date" id="filter-date-to" onchange="applyFilters()">
+                </div>    
+                <div class="filter-group" style="justify-content:flex-end;">
+                    <button class="btn btn-outline" onclick="resetFilters()" style="height: 40px;">Clear Filters</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('date')">Date ↕</th>
+                                <th onclick="sortTable('type')">Type ↕</th>
+                                <th onclick="sortTable('categoryName')">Category ↕</th>
+                                <th onclick="sortTable('description')">Description ↕</th>
+                                <th onclick="sortTable('amount')">Amount ↕</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <!-- Fixed ID spelling to match JS -->
+                        <tbody id="all-transactions-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 3. You were missing the Modal (Pop-up form) to add transactions! -->
+    <div id="transaction-modal" class="modal-overlay">
+        <div class="modal">
+            <h2 id="modal-title">Add Transaction</h2>
+            <form id="transaction-form">
+                <input type="hidden" id="form-id">
+                
+                <div class="form-group">
+                    <label>Type *</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="form-type" value="Income" required onchange="updateCategoryDropdown()"> Income</label>
+                        <label><input type="radio" name="form-type" value="Expense" required onchange="updateCategoryDropdown()" checked> Expense</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-date">Date *</label>
+                    <input type="date" id="form-date" required>
+                    <div id="err-date" class="error-message">Please enter a valid date.</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-category">Category *</label>
+                    <select id="form-category" required></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-desc">Description *</label>
+                    <input type="text" id="form-desc" placeholder="e.g., Grocery Shopping" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="form-amount">Amount *</label>
+                    <input type="number" id="form-amount" min="0.01" step="0.01" placeholder="0.00" required>
+                    <div id="err-amount" class="error-message">Amount must be a positive number.</div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeFormModal()">Cancel</button>
+                    <button type="submit" class="btn btn-success">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
